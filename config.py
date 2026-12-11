@@ -36,6 +36,11 @@ class TnsoConfig:
     # Request timeout in seconds for outbound HTTP calls.
     timeout_seconds: float = 30.0
 
+    # User-Agent sent on outbound HTTP requests. Apache/WAF on
+    # ns2-stathub.nso.go.th returns HTTP 403 for httpx's default
+    # "python-httpx/..." header, so send a browser-like User-Agent by default.
+    user_agent: str = "Mozilla/5.0"
+
     # No API key/token is required for ns2-stathub.nso.go.th/rest (verified
     # public access). If NSO introduces authentication later, set
     # TNSO_API_KEY and it will be sent as an "Ocp-Apim-Subscription-Key"
@@ -53,6 +58,7 @@ def get_config() -> TnsoConfig:
         registry_base_url=os.getenv("TNSO_REGISTRY_BASE_URL", TnsoConfig.registry_base_url),
         agency_id=os.getenv("TNSO_AGENCY_ID", TnsoConfig.agency_id),
         timeout_seconds=float(os.getenv("TNSO_TIMEOUT_SECONDS", TnsoConfig.timeout_seconds)),
+        user_agent=os.getenv("TNSO_USER_AGENT", TnsoConfig.user_agent),
     )
 
 

@@ -53,7 +53,10 @@ class SdmxClient:
     """Thin async wrapper around httpx for TNSO's SDMX 2.1 REST endpoint."""
 
     def __init__(self) -> None:
-        headers = {"Accept": STRUCTURE_ACCEPT}
+        headers = {
+            "Accept": STRUCTURE_ACCEPT,
+            "User-Agent": CONFIG.user_agent,
+        }
         api_key = get_api_key()
         if api_key:
             headers[CONFIG.api_key_header] = api_key

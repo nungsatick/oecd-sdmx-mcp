@@ -192,6 +192,21 @@ async def test_fetch_data_csv_returns_raw_body():
 
 
 @pytest.mark.asyncio
+async def test_client_sets_user_agent_and_accept_headers():
+    """
+    Regression test: ns2-stathub.nso.go.th blocks httpx's default
+    python-httpx/... User-Agent with HTTP 403 Forbidden.
+    """
+    client = SdmxClient()
+    try:
+        assert client._client.headers["User-Agent"] == CONFIG.user_agent
+        assert not client._client.headers["User-Agent"].startswith("python-httpx")
+        assert "application/vnd.sdmx.structure+xml" in client._client.headers["Accept"]
+    finally:
+        await client.aclose()
+
+
+@pytest.mark.asyncio
 async def test_fetch_data_csv_includes_period_params():
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.params["startPeriod"] == "2020"
