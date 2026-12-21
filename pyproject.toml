@@ -1,7 +1,7 @@
 [project]
-name = "tnso-stathub-mcp"
+name = "oecd-sdmx-mcp"
 version = "0.1.0"
-description = "MCP server for progressive SDMX data discovery against the Thai National Statistical Office (TNSO) StatHub gateway"
+description = "MCP server for progressive SDMX data discovery against the OECD SDMX API"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }

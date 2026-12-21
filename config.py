@@ -1,5 +1,5 @@
 """
-Configuration for the TNSO StatHub MCP server.
+Configuration for the OECD SDMX MCP server.
 
 This server targets a single SDMX 2.1 REST endpoint: the Thai National
 Statistical Office's StatHub gateway. Unlike multi-provider gateways, all
@@ -17,12 +17,12 @@ from dataclasses import dataclass
 class TnsoConfig:
     """Static configuration for the TNSO SDMX endpoint."""
 
-    name: str = "National Statistical Office of Thailand (StatHub)"
-    agency_id: str = "TNSO"
+    name: str = "OECD SDMX"
+    agency_id: str = "all"
 
     # SDMX 2.1 REST data + structure API (confirmed reachable, returns
     # application/vnd.sdmx.structure+xml; version=2.1 for structure queries).
-    base_url: str = "https://ns2-stathub.nso.go.th/rest"
+    base_url: str = "https://sdmx.oecd.org/public/rest"
 
     # Fusion Metadata Registry - alternative structure-only endpoint. Some
     # deployments split "structure" (registry) and "data" (dissemination)

@@ -1,5 +1,5 @@
 """
-TNSO StatHub MCP server entrypoint.
+OECD SDMX MCP server entrypoint.
 
 Usage:
     uv run python main_server.py                                   # STDIO (local clients)
@@ -39,7 +39,7 @@ from tools.sdmx_tools import register_tools  # noqa: E402
 
 
 def build_server() -> FastMCP:
-    mcp = FastMCP("TNSO StatHub Gateway", lifespan=app_lifespan)
+    mcp = FastMCP("OECD SDMX Gateway", lifespan=app_lifespan)
     register_tools(mcp)
     register_resources(mcp)
     register_prompts(mcp)
@@ -47,7 +47,7 @@ def build_server() -> FastMCP:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="TNSO StatHub MCP server")
+    parser = argparse.ArgumentParser(description="OECD SDMX MCP server")
     parser.add_argument(
         "--transport",
         "-t",
