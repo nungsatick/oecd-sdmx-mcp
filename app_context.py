@@ -1,8 +1,8 @@
 """
-Lifespan management for the TNSO StatHub MCP server.
+Lifespan management for the OECD SDMX MCP server.
 
-Single-provider design: one SdmxClient (live TNSO calls) and one optional
-local metadata cache (see cache_integration.py / stathub-cache/) are
+Single-provider design: one SdmxClient (live OECD calls) and one optional
+local metadata cache (see cache_integration.py / oecd-cache/) are
 created at server startup and shared by every tool call for the lifetime
 of the process, then closed cleanly on shutdown.
 """
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 @dataclass
 class AppContext:
     client: SdmxClient
-    cache: Any | None = None  # TnsoCacheStore instance, or None if disabled
+    cache: Any | None = None  # OecdCacheStore instance, or None if disabled
 
 
 @asynccontextmanager

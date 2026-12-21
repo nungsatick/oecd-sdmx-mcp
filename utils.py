@@ -1,5 +1,5 @@
 """
-Shared utilities and constants for the TNSO StatHub MCP server.
+Shared utilities and constants for the OECD SDMX MCP server.
 
 Validation helpers follow the SDMX 2.1 specification's syntax rules for
 dataflow identifiers, keys, providers, and reporting periods.

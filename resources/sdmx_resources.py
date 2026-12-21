@@ -1,4 +1,4 @@
-"""MCP resources exposing static reference information about TNSO StatHub."""
+"""MCP resources exposing static reference information about OECD SDMX."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from config import CONFIG
 def register_resources(mcp: FastMCP) -> None:
     @mcp.resource("sdmx://info")
     def endpoint_info() -> str:
-        """Basic information about the TNSO StatHub SDMX endpoint this server targets."""
+        """Basic information about the OECD SDMX endpoint this server targets."""
         return (
             f"Agency: {CONFIG.agency_id} - {CONFIG.name}\n"
             f"Data/Structure API: {CONFIG.base_url}\n"

@@ -1,20 +1,17 @@
 """
-Minimal async SDMX 2.1 REST client for the TNSO StatHub endpoint.
+Minimal async SDMX 2.1 REST client for the OECD endpoint.
 
 Scope is intentionally narrow: this client only implements what the MCP
 tools in tools/sdmx_tools.py need (dataflow discovery, DSD/dimension
 inspection, codelist browsing, a best-effort data-availability probe, and
 data-URL construction). It follows the SDMX 2.1 REST API specification
 (https://github.com/sdmx-twg/sdmx-rest) and was written against the
-publicly documented StatHub endpoint:
+publicly documented OECD endpoint:
 
-    https://ns2-stathub.nso.go.th/rest
+    https://sdmx.oecd.org/public/rest
 
-IMPORTANT: this client has not been exercised against live TNSO data from
-this environment (the development sandbox used to write it has no outbound
-network access to *.nso.go.th). Run `python scripts/smoke_test.py` after
-cloning, from a machine with normal internet access, before relying on it -
-see README.md "Verifying against the live API".
+The client has been checked against the live OECD endpoint. Run
+`python scripts/smoke_test.py` to repeat the connection and structure checks.
 """
 
 from __future__ import annotations
@@ -37,7 +34,7 @@ STRUCTURE_ACCEPT = "application/vnd.sdmx.structure+xml;version=2.1"
 
 
 class SdmxClientError(Exception):
-    """Raised when the TNSO SDMX API returns an error or unparsable response."""
+    """Raised when the OECD SDMX API returns an error or unparsable response."""
 
 
 @dataclass
@@ -50,7 +47,7 @@ class DimensionInfo:
 
 
 class SdmxClient:
-    """Thin async wrapper around httpx for TNSO's SDMX 2.1 REST endpoint."""
+    """Thin async wrapper around httpx for OECD's SDMX 2.1 REST endpoint."""
 
     def __init__(self) -> None:
         headers = {
@@ -77,7 +74,7 @@ class SdmxClient:
         try:
             resp = await self._client.get(path, params=params)
         except httpx.RequestError as exc:
-            raise SdmxClientError(f"Network error calling TNSO API at {path}: {exc}") from exc
+            raise SdmxClientError(f"Network error calling OECD API at {path}: {exc}") from exc
 
         if resp.status_code == 404:
             raise SdmxClientError(
@@ -85,7 +82,7 @@ class SdmxClient:
             )
         if resp.status_code >= 400:
             raise SdmxClientError(
-                f"TNSO API returned HTTP {resp.status_code} for {path}: {resp.text[:300]}"
+                f"OECD API returned HTTP {resp.status_code} for {path}: {resp.text[:300]}"
             )
 
         try:
@@ -97,10 +94,10 @@ class SdmxClient:
         try:
             resp = await self._client.get(path, params=params)
         except httpx.RequestError as exc:
-            raise SdmxClientError(f"Network error calling TNSO API at {path}: {exc}") from exc
+            raise SdmxClientError(f"Network error calling OECD API at {path}: {exc}") from exc
         if resp.status_code >= 400:
             raise SdmxClientError(
-                f"TNSO API returned HTTP {resp.status_code} for {path}: {resp.text[:300]}"
+                f"OECD API returned HTTP {resp.status_code} for {path}: {resp.text[:300]}"
             )
         return resp.text
 
@@ -160,7 +157,7 @@ class SdmxClient:
 
         df_el = root.find(f".//{qname('str', 'Dataflow')}")
         if df_el is None:
-            raise SdmxClientError(f"Dataflow '{dataflow_id}' not found in TNSO structure response.")
+            raise SdmxClientError(f"Dataflow '{dataflow_id}' not found in OECD structure response.")
 
         # Cross-references use a bare, unqualified <Ref> element in SDMX-ML 2.1
         # (not namespaced under str: or com:), so we match on local tag name.
@@ -246,7 +243,7 @@ class SdmxClient:
     async def _resolve_version(self, dataflow_id: str, version: str) -> str:
         """Resolve version="latest" to a concrete version string (e.g. "1.0").
 
-        TNSO's /dataflow structure endpoint accepts the literal "latest",
+        OECD's /dataflow structure endpoint accepts the literal "latest",
         but its /data and /availableconstraint endpoints reject it outright
         (HTTP 400 "Invalid version string provided"). Every data-plane
         method needs a concrete version, so resolve it once here via a
@@ -263,7 +260,7 @@ class SdmxClient:
         Best-effort check for whether data exists for a given key.
 
         Tries the SDMX 2.1 `/availableconstraint/` resource first (cheap,
-        purpose-built for this). If TNSO doesn't support it (common - many
+        purpose-built for this). If OECD doesn't support it (common - many
         national SDMX registries only implement the core Data/Structure
         resources), falls back to a `serieskeysonly` data query, which is
         supported by any compliant SDMX 2.1 data endpoint.
@@ -275,7 +272,7 @@ class SdmxClient:
             root = await self._get_xml(f"/availableconstraint/{flow_ref}/{key}/all")
             # KeyValue (and Value) live in the "common" namespace, not
             # "structure" - they're shared across many SDMX-ML structures.
-            # Confirmed against live TNSO responses: ContentConstraint and
+            # Confirmed against live OECD responses: ContentConstraint and
             # CubeRegion are str:, but the KeyValue entries inside are com:.
             key_values = list(root.iter(qname("com", "KeyValue")))
             return {

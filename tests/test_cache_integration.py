@@ -3,7 +3,7 @@ Tests for the cache-aware fetch helpers in tools/sdmx_tools.py
 (_get_all_dataflows_cached, _get_structure_cached, _get_codelist_cached).
 
 These call the helpers directly with a fake AppContext (a fake client that
-counts calls + a real TnsoCacheStore against a temp SQLite file), bypassing
+counts calls + a real OecdCacheStore against a temp SQLite file), bypassing
 FastMCP's Context injection entirely - unit-testing the tool bodies
 end-to-end through a live MCP Context proved impractical (see README /
 project history), but the caching *logic* itself is plain async functions
@@ -21,15 +21,15 @@ import pytest
 _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
 
-# stathub-cache is a sibling of tnso-stathub-mcp in this dev environment;
+# oecd-cache is a sibling of oecd-sdmx-mcp in this dev environment;
 # skip this whole module if it isn't present (mirrors cache_integration.py's
 # own optional-dependency behavior).
-_CACHE_DIR = _ROOT.parent / "stathub-cache"
+_CACHE_DIR = _ROOT.parent / "oecd-cache"
 if not _CACHE_DIR.is_dir():
-    pytest.skip("stathub-cache sibling folder not present", allow_module_level=True)
+    pytest.skip("oecd-cache sibling folder not present", allow_module_level=True)
 sys.path.insert(0, str(_CACHE_DIR))
 
-from cache_store import TnsoCacheStore  # noqa: E402
+from cache_store import OecdCacheStore  # noqa: E402
 from sdmx_client import DimensionInfo  # noqa: E402
 from tools.sdmx_tools import (  # noqa: E402
     _get_all_dataflows_cached,
@@ -48,18 +48,18 @@ class FakeClient:
 
     async def list_dataflows(self):
         self.list_dataflows_calls += 1
-        return [{"id": "DF_A", "agency": "TNSO", "version": "1.0", "name": "Alpha", "description": ""}]
+        return [{"id": "DF_A", "agency": "OECD", "version": "1.0", "name": "Alpha", "description": ""}]
 
     async def get_dataflow_structure(self, dataflow_id, version="latest"):
         self.get_dataflow_structure_calls += 1
         return {
             "dataflow_id": dataflow_id,
-            "agency_id": "TNSO",
+            "agency_id": "OECD",
             "version": "1.1",  # resolved version differs from the "latest" alias on purpose
             "name": "Public Garden Statistics",
             "dsd_id": "DSD_X",
             "dimensions": [
-                DimensionInfo(id="GEO", position=0, type="Dimension", codelist_id="CL_GEO", codelist_agency="TNSO"),
+                DimensionInfo(id="GEO", position=0, type="Dimension", codelist_id="CL_GEO", codelist_agency="OECD"),
             ],
         }
 
@@ -67,7 +67,7 @@ class FakeClient:
         self.get_codelist_calls += 1
         return {
             "codelist_id": codelist_id,
-            "agency_id": agency or "TNSO",
+            "agency_id": agency or "OECD",
             "version": "1.0",
             "name": "Geography",
             "codes": [{"id": "BKK", "name": "Bangkok"}],
@@ -76,7 +76,7 @@ class FakeClient:
 
 @pytest.fixture
 def cache(tmp_path):
-    store = TnsoCacheStore(tmp_path / "test_cache.db")
+    store = OecdCacheStore(tmp_path / "test_cache.db")
     yield store
     store.close()
 
@@ -125,7 +125,7 @@ async def test_get_structure_cached_different_version_alias_is_separate_entry(ca
 @pytest.mark.asyncio
 async def test_get_codelist_cached_hits_client_once(cache):
     app = make_app(cache)
-    first = await _get_codelist_cached(app, "CL_GEO", "TNSO", "latest")
-    second = await _get_codelist_cached(app, "CL_GEO", "TNSO", "latest")
+    first = await _get_codelist_cached(app, "CL_GEO", "OECD", "latest")
+    second = await _get_codelist_cached(app, "CL_GEO", "OECD", "latest")
     assert app.client.get_codelist_calls == 1
     assert first["codes"] == second["codes"] == [{"id": "BKK", "name": "Bangkok"}]

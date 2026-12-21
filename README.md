@@ -17,7 +17,7 @@ uv sync
 uv run python main_server.py
 ```
 
-The server uses the OECD endpoint by default. Set `TNSO_BASE_URL` and `TNSO_AGENCY_ID` only if you need to override those defaults.
+The server uses the OECD endpoint by default. Set `OECD_BASE_URL` and `OECD_AGENCY_ID` only if you need to override those defaults.
 
 ## Add to Codex
 
@@ -27,7 +27,7 @@ From this project folder, register the server with Codex:
 codex mcp add oecd-sdmx --env SDMX_DISABLE_CACHE=1 -- uv run --directory "C:\path\to\oecd-sdmx-mcp" python main_server.py
 ```
 
-Replace the example path with this folder's absolute path. `SDMX_DISABLE_CACHE=1` prevents the optional TNSO cache integration from serving OECD metadata.
+Replace the example path with this folder's absolute path. `SDMX_DISABLE_CACHE=1` prevents the optional OECD cache integration from serving OECD metadata.
 
 ## Available tools
 
@@ -42,8 +42,8 @@ Replace the example path with this folder's absolute path. `SDMX_DISABLE_CACHE=1
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `TNSO_BASE_URL` | `https://sdmx.oecd.org/public/rest` | SDMX REST base URL |
-| `TNSO_AGENCY_ID` | `all` | Agency ID used in query paths |
-| `TNSO_TIMEOUT_SECONDS` | `30` | HTTP request timeout |
-| `TNSO_USER_AGENT` | `Mozilla/5.0` | HTTP User-Agent header |
+| `OECD_BASE_URL` | `https://sdmx.oecd.org/public/rest` | SDMX REST base URL |
+| `OECD_AGENCY_ID` | `all` | Agency ID used in query paths |
+| `OECD_TIMEOUT_SECONDS` | `30` | HTTP request timeout |
+| `OECD_USER_AGENT` | `Mozilla/5.0` | HTTP User-Agent header |
 | `SDMX_DISABLE_CACHE` | unset | Set to `1` to disable the optional local cache |

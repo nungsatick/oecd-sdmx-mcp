@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
 """
-Live smoke test against the real TNSO StatHub API.
+Live smoke test against the OECD API.
 
-This project was developed in a sandboxed environment without outbound
-network access to *.nso.go.th, so the SDMX client logic could not be
-exercised against live data before publishing. Run this script from a
-machine with normal internet access as the first thing you do after
-cloning, to confirm the client's XML parsing matches what TNSO actually
-returns - and to get real dataflow ids to try the MCP tools with.
+This script checks dataflow discovery and structure parsing against the
+live OECD API and prints dataflow ids to try with the MCP tools.
 
 Usage:
     uv run python scripts/smoke_test.py
@@ -32,7 +28,7 @@ async def main() -> int:
     client = SdmxClient()
     exit_code = 0
     try:
-        print("1) Listing dataflows (GET /dataflow/TNSO/all/latest)...")
+        print("1) Listing dataflows (GET /dataflow/all/all/latest)...")
         try:
             flows = await client.list_dataflows()
             print(f"   OK - found {len(flows)} dataflows.")
@@ -49,7 +45,7 @@ async def main() -> int:
         sample_id = flows[0]["id"]
         sample_version = flows[0]["version"]
 
-        print(f"\n2) Fetching structure for '{sample_id}' (GET /dataflow/TNSO/{sample_id}/{sample_version}?references=all)...")
+        print(f"\n2) Fetching structure for '{sample_id}' (GET /dataflow/all/{sample_id}/{sample_version}?references=all)...")
         try:
             structure = await client.get_dataflow_structure(sample_id, sample_version)
             print(f"   OK - DSD: {structure['dsd_id']}, dimensions: {[d.id for d in structure['dimensions']]}")

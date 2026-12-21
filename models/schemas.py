@@ -1,5 +1,5 @@
 """
-Pydantic output schemas for TNSO StatHub MCP tools.
+Pydantic output schemas for OECD SDMX MCP tools.
 
 Every tool returns one of these models so MCP clients receive validated,
 typed, structured data (via FastMCP's structuredContent support) rather than

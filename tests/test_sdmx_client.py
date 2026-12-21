@@ -2,9 +2,9 @@
 Offline tests for SdmxClient's SDMX-ML parsing logic.
 
 These use httpx.MockTransport to serve canned XML fixtures instead of
-hitting the real TNSO API, so they run without network access and verify
+hitting the real OECD API, so they run without network access and verify
 the parsing code against realistic SDMX 2.1 structure messages. They do
-NOT prove the fixtures match TNSO's actual response shape - see
+NOT prove the fixtures match OECD's actual response shape - see
 scripts/smoke_test.py for that.
 """
 
@@ -39,7 +39,7 @@ def make_client(handler) -> SdmxClient:
 @pytest.mark.asyncio
 async def test_list_dataflows_parses_stubs():
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.url.path == "/rest/dataflow/TNSO/all/latest"
+        assert request.url.path == "/public/rest/dataflow/all/all/latest"
         return httpx.Response(200, content=_read_fixture("dataflow_all_stubs.xml"))
 
     client = make_client(handler)
@@ -57,7 +57,7 @@ async def test_list_dataflows_parses_stubs():
 @pytest.mark.asyncio
 async def test_get_dataflow_structure_parses_dimensions():
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.url.path == "/rest/dataflow/TNSO/DF_03GARD_PUB/1.1"
+        assert request.url.path == "/public/rest/dataflow/all/DF_03GARD_PUB/1.1"
         assert request.url.params["references"] == "all"
         return httpx.Response(200, content=_read_fixture("dataflow_structure.xml"))
 
@@ -91,12 +91,12 @@ async def test_get_dataflow_structure_missing_dataflow_raises():
 @pytest.mark.asyncio
 async def test_get_codelist_parses_codes_and_search():
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.url.path == "/rest/codelist/TNSO/CL_GEO/1.0"
+        assert request.url.path == "/public/rest/codelist/OECD/CL_GEO/1.0"
         return httpx.Response(200, content=_read_fixture("codelist_geo.xml"))
 
     client = make_client(handler)
     try:
-        codelist = await client.get_codelist("CL_GEO", "TNSO", "1.0")
+        codelist = await client.get_codelist("CL_GEO", "OECD", "1.0")
     finally:
         await client.aclose()
 
@@ -112,7 +112,7 @@ async def test_probe_data_availability_parses_availableconstraint_success():
     Regression test: KeyValue lives in the "common" namespace (com:), not
     "structure" (str:). An earlier version of probe_data_availability looked
     for str:KeyValue and always found zero matches, silently falling through
-    to has_data=False even when /availableconstraint/ succeeded and TNSO had
+    to has_data=False even when /availableconstraint/ succeeded and OECD had
     real data - confirmed live against DF_01DI_IND_AGING, which returned
     659 CSV data rows despite the buggy code reporting has_data=False.
     """
@@ -139,7 +139,7 @@ async def test_probe_data_availability_falls_back_to_serieskeysonly():
         calls.append(request.url.path)
         if "availableconstraint" in request.url.path:
             return httpx.Response(404, text="not implemented")
-        assert request.url.path.startswith("/rest/data/TNSO,DF_03GARD_PUB,1.1/all")
+        assert request.url.path.startswith("/public/rest/data/all,DF_03GARD_PUB,1.1/all")
         csv_body = "GEO,FREQ,TIME_PERIOD\nTH,A,2022\nTH,A,2023\n"
         return httpx.Response(200, text=csv_body)
 
@@ -162,7 +162,7 @@ def test_build_data_url_includes_expected_params():
         "DF_03GARD_PUB", key="A..TH.", format_type="csv",
         start_period="2020", end_period="2023", version="1.1",
     )
-    assert url.startswith(f"{CONFIG.base_url}/data/TNSO,DF_03GARD_PUB,1.1/A..TH.?")
+    assert url.startswith(f"{CONFIG.base_url}/data/all,DF_03GARD_PUB,1.1/A..TH.?")
     assert "format=csv" in url
     assert "startPeriod=2020" in url
     assert "endPeriod=2023" in url
@@ -170,7 +170,7 @@ def test_build_data_url_includes_expected_params():
 
 def test_build_data_url_defaults_to_all_key():
     url = SdmxClient.build_data_url("DF_03GARD_PUB")
-    assert "/data/TNSO,DF_03GARD_PUB,latest/all?format=csv" == url.split(CONFIG.base_url)[1]
+    assert "/data/all,DF_03GARD_PUB,latest/all?format=csv" == url.split(CONFIG.base_url)[1]
 
 
 @pytest.mark.asyncio
@@ -178,7 +178,7 @@ async def test_fetch_data_csv_returns_raw_body():
     csv_body = "GEO,FREQ,TIME_PERIOD,OBS_VALUE\nTH,A,2022,100\nTH,A,2023,105\n"
 
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.url.path == "/rest/data/TNSO,DF_03GARD_PUB,1.1/all"
+        assert request.url.path == "/public/rest/data/all,DF_03GARD_PUB,1.1/all"
         assert request.url.params["format"] == "csv"
         return httpx.Response(200, text=csv_body)
 
@@ -194,8 +194,7 @@ async def test_fetch_data_csv_returns_raw_body():
 @pytest.mark.asyncio
 async def test_client_sets_user_agent_and_accept_headers():
     """
-    Regression test: ns2-stathub.nso.go.th blocks httpx's default
-    python-httpx/... User-Agent with HTTP 403 Forbidden.
+    The configured User-Agent is forwarded with SDMX requests.
     """
     client = SdmxClient()
     try:

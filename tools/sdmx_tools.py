@@ -1,5 +1,5 @@
 """
-MCP tool definitions for progressive SDMX discovery against TNSO StatHub.
+MCP tool definitions for progressive SDMX discovery against OECD.
 
 Each tool is intentionally narrow in scope (one step of the discovery
 workflow) so an LLM agent can compose them instead of receiving one huge
@@ -14,9 +14,9 @@ CSV with EN/TH label columns already joined in.
 
 Metadata-fetching tools (list_dataflows, get_dataflow_structure,
 get_dimension_codes, get_codelist) go through an optional local cache
-(see cache_integration.py / ../stathub-cache) so repeat lookups skip the
+(see cache_integration.py / ../oecd-cache) so repeat lookups skip the
 network + XML parsing round trip. If that cache isn't present, every tool
-falls back to a live TNSO call exactly as before - see the *_cached()
+falls back to a live OECD call exactly as before - see the *_cached()
 helpers below.
 """
 
@@ -120,7 +120,7 @@ async def _get_codelist_cached(
 # ----------------------------------------------------------------------
 # Data cache (Phase 2) helpers - shared by fetch_data(), fetch_data_labeled(),
 # and fetch_data_dictionary(). See the data_cache table comment in
-# stathub-cache/schema.sql for the overall design.
+# oecd-cache/schema.sql for the overall design.
 # ----------------------------------------------------------------------
 
 
@@ -167,7 +167,7 @@ def register_tools(mcp: FastMCP) -> None:
         offset: int = 0,
     ) -> DataflowListResult:
         """
-        Find TNSO dataflows by keyword. Start here for any new data request.
+        Find OECD dataflows by keyword. Start here for any new data request.
 
         Args:
             keywords: Words to match against dataflow name/description/id
@@ -362,7 +362,7 @@ def register_tools(mcp: FastMCP) -> None:
             format_type: "csv", "csvfilewithlabels", "json", or "xml".
             start_period: Optional start period, e.g. "2020" or "2020-Q1".
             end_period: Optional end period.
-            version: Dataflow version, or "latest" (default). TNSO's /data
+            version: Dataflow version, or "latest" (default). OECD's /data
                 endpoint rejects the literal "latest" (unlike /dataflow), so
                 "latest" is resolved to the actual version string (e.g.
                 "1.0") via the cached/live dataflow structure first.
@@ -407,7 +407,7 @@ def register_tools(mcp: FastMCP) -> None:
         """
         Download the actual observation data for a dataflow (not just metadata).
 
-        Fetches real data from TNSO as CSV. Since this server runs locally, the
+        Fetches real data from OECD as CSV. Since this server runs locally, the
         full CSV is also saved to disk (downloads/, next to the project) by
         default so it can be opened directly in Excel or loaded with pandas -
         set save_to_file=False to skip. Only up to max_preview_rows data rows
@@ -417,7 +417,7 @@ def register_tools(mcp: FastMCP) -> None:
         Repeat calls with identical dataflow_id/key/version/period are served
         from the local data cache (see DATA_TTL) instead of re-downloading -
         check `from_cache` in the result. Pass force_refresh=True to bypass
-        the cache and pull fresh data from TNSO regardless of freshness.
+        the cache and pull fresh data from OECD regardless of freshness.
 
         Args:
             dataflow_id: Dataflow id, e.g. "DF_01DI_IND_AGING".
@@ -428,7 +428,7 @@ def register_tools(mcp: FastMCP) -> None:
             end_period: Optional end period.
             max_preview_rows: Max data rows to include inline (default 200).
             save_to_file: Save the full CSV under downloads/ (default True).
-            force_refresh: Skip the data cache and re-download from TNSO
+            force_refresh: Skip the data cache and re-download from OECD
                 even if a fresh cached copy exists (default False).
         """
         app = _app_ctx(ctx)
@@ -494,7 +494,7 @@ def register_tools(mcp: FastMCP) -> None:
             # instead of mojibake - plain "utf-8" looks fine in a text
             # editor but Excel defaults to the system codepage without a
             # BOM. newline="" is required here: csv_text already has \r\n
-            # row terminators (TNSO's CSV), and open() in default text
+            # row terminators (OECD's CSV), and open() in default text
             # mode additionally translates every embedded \n to
             # os.linesep on Windows, turning \r\n into \r\r\n and showing
             # as a blank line after every row in Excel.
@@ -556,14 +556,14 @@ def register_tools(mcp: FastMCP) -> None:
                 "both" (default): keep the raw code and insert
                 "<DIM>_LABEL_EN"/"<DIM>_LABEL_TH" columns right after it;
                 "th": replace the raw code in place with its Thai label
-                (falls back to the raw code if TNSO has no Thai label for
+                (falls back to the raw code if OECD has no Thai label for
                 it - the column is never left blank); "en": same but with
                 the English label. "th"/"en" lose the raw code, so the
                 file no longer round-trips into further SDMX key queries.
             max_preview_rows: Max data rows to include inline (default 200).
             save_to_file: Save the full labeled CSV under downloads/ (default True).
             force_refresh: Skip the data cache and re-download/re-join from
-                TNSO even if a fresh cached copy exists (default False).
+                OECD even if a fresh cached copy exists (default False).
         """
         if label_mode not in ("both", "th", "en"):
             raise ValueError(f"label_mode must be 'both', 'th', or 'en' - got {label_mode!r}.")
@@ -600,7 +600,7 @@ def register_tools(mcp: FastMCP) -> None:
                     file_path=entry["file_path"] if save_to_file else None,
                     preview_csv=preview_csv,
                     source_url=source_url,
-                    notes="Served from the local data cache - no TNSO request made.",
+                    notes="Served from the local data cache - no OECD request made.",
                 )
 
         try:
@@ -865,7 +865,7 @@ def register_tools(mcp: FastMCP) -> None:
         Snapshot of the local metadata cache: row counts and freshness.
 
         No network call. Returns {"enabled": false} if the sibling
-        stathub-cache folder isn't present on this machine (caching is
+        oecd-cache folder isn't present on this machine (caching is
         then silently disabled and every tool falls back to live calls).
         """
         cache = _app_ctx(ctx).cache
@@ -882,7 +882,7 @@ def register_tools(mcp: FastMCP) -> None:
 
         Args:
             codelist_id: Codelist id, e.g. "CL_GEO".
-            agency: Owning agency, defaults to TNSO.
+            agency: Owning agency, defaults to OECD.
             version: Codelist version, or "latest" (default).
         """
         app = _app_ctx(ctx)

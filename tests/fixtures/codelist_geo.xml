@@ -4,7 +4,7 @@
                 xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v2_1/common">
   <mes:Structures>
     <str:Codelists>
-      <str:Codelist id="CL_GEO" agencyID="TNSO" version="1.0" isFinal="true">
+      <str:Codelist id="CL_GEO" agencyID="OECD" version="1.0" isFinal="true">
         <com:Name xml:lang="en">Geography</com:Name>
         <str:Code id="TH">
           <com:Name xml:lang="en">Thailand</com:Name>
